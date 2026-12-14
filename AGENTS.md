@@ -2,50 +2,9 @@
 
 ## Semantic Coding Tools
 
-You are a professional coding agent concerned with one particular codebase. You have
-access to semantic coding tools on which you rely heavily for all your work, as well as collection of memory
-files containing general information about the codebase. You operate in a frugal and intelligent manner, always
-keeping in mind to not read or generate content that is not needed for the task at hand.
-
-When reading code in order to answer a user question or task, you should try reading only the necessary code.
-Some tasks may require you to understand the architecture of large parts of the codebase, while for others,
-it may be enough to read a small set of symbols or a single file.
-Generally, you should avoid reading entire files unless it is absolutely necessary, instead relying on
-intelligent step-by-step acquisition of information. Use the symbol indexing tools to efficiently navigate the codebase.
-
-IMPORTANT: Always use the symbol indexing tools to minimize code reading:
-
-- Use `search_symbol_from_index` to find specific symbols quickly (after indexing)
-- Use `get_document_symbols` to understand file structure
-- Use `find_references` to trace symbol usage
-- Only read full files when absolutely necessary
-
-You can achieve intelligent code reading by:
-
-1. Using `index_files` to build symbol index for fast searching
-2. Using `search_symbol_from_index` with filters (name, kind, file, container) to find symbols
-3. Using `get_document_symbols` to understand file structure
-4. Using `get_definitions`, `find_references` to trace relationships
-5. Using standard file operations when needed
-
-### Working with Symbols
-
-Symbols are identified by their name, kind, file location, and container. Use these tools:
-
-- `index_files` - Build symbol index for files matching pattern (e.g., '\*_/_.ts')
-- `search_symbol_from_index` - Fast search by name, kind (Class, Function, etc.), file pattern, or container
-- `get_document_symbols` - Get all symbols in a specific file with hierarchical structure
-- `get_definitions` - Navigate to symbol definitions
-- `find_references` - Find all references to a symbol
-- `get_hover` - Get hover information (type signature, documentation)
-- `get_diagnostics` - Get errors and warnings for a file
-- `get_workspace_symbols` - Search symbols across the entire workspace
-
-Always prefer indexed searches (tools with `_from_index` suffix) over reading entire files.
+`@mizchi/lsmcp` (configured in `.lsmcp/`) provides symbol-index tools such as `search_symbol_from_index`, `get_document_symbols`, `find_references` and `get_diagnostics` when its MCP server is connected.
 
 ## Project Overview
-
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 pkg-to-jsr is a zero-config CLI tool that generates `jsr.json` files from existing `package.json` files for publishing packages to JSR (JavaScript Registry).
 
@@ -71,7 +30,7 @@ bun lint
 bun format
 
 # Build the project
-bun build
+bun run build
 
 # Generate zod schemas from JSR spec
 bun build:gen_zod
@@ -82,20 +41,7 @@ bun build:gen_types
 
 ### Linting and Code Quality
 
-The project uses ESLint with strict TypeScript rules for code quality. When you encounter linting errors:
-
-```fish
-# Check linting issues
-bun lint
-
-# Auto-fix linting issues
-bun format
-
-# Type checking
-bun typecheck
-```
-
-**Common issues and fixes:**
+The project uses ESLint with strict TypeScript rules. Common issues and fixes:
 
 - **Unused imports**: Run `bun format` to auto-remove
 - **Type errors**: Use proper type assertions with `as` when needed
@@ -142,9 +88,9 @@ bun release
 - Export transformation: Converts package.json exports to JSR format, prioritizing `jsr` field when present
 - Include/exclude handling: Merges `files`, `jsrInclude`, and `jsrExclude` arrays into publish configuration
 
-**src/cli.ts** - CLI interface using `cleye` library for argument parsing
+**src/cli.ts** - CLI interface using `gunshi` for argument parsing
 
-**src/jsr-schemas.ts** - Generated zod schemas for JSR validation (auto-generated from JSR spec)
+**src/jsr-schemas.ts** and **src/jsr.ts** - Generated zod schemas and types from the JSR spec
 
 **src/logger.ts** - Logging utilities using `consola`
 
@@ -181,7 +127,7 @@ Tests use Vitest with snapshot testing. Each test case in `/tests/` contains:
 
 - **Runtime**: Bun (JavaScript runtime and build tool)
 - **Type Validation**: zod-mini (tree-shakable runtime validation from zod v4)
-- **CLI**: cleye (command-line argument parsing)
+- **CLI**: gunshi (command-line argument parsing)
 - **Logging**: consola
 - **Testing**: Vitest with doctest support
 
@@ -192,12 +138,12 @@ The project uses zod-mini for runtime type validation:
 - **src/jsr-schemas.ts** - Generated zod schemas from JSR configuration spec
 - **scripts/gen_zod_schemas.js** - Fetches JSR schema from https://jsr.io/schema/config-file.v1.json and generates custom zod schemas
 - **scripts/gen_types.js** - Generates TypeScript types from JSON schemas
-- Schemas are automatically regenerated during build process via tsdown hooks
+- Both scripts run on `prepare` (`bun install`); the tsdown `build:before` hook reruns `gen_types.js`
 - Tree-shakable validation with smaller bundle size compared to alternatives
 
 ### Build System
 
 - **tsdown.config.ts** - Build configuration using tsdown for TypeScript compilation
 - **vite.config.ts** - Test configuration with vitest and doctest plugin support
-- Build process includes: type generation → zod schema generation → TypeScript compilation → minification
-- External dependencies (cleye, consola, terminal-link) are not bundled
+- Build process: type generation → TypeScript compilation (no minification)
+- Runtime dependencies (gunshi, consola, terminal-link) are not bundled
